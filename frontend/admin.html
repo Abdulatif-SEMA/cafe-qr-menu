@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin — Cafe Menu</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-stone-100 text-stone-900 p-4 md:p-8">
+    <div class="max-w-4xl mx-auto space-y-6">
+
+        <!-- Шапка и пароль -->
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-stone-200 flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <h1 class="text-xl font-bold">Панель управления кафе и меню</h1>
+                <p class="text-xs text-stone-500">Контакты и адрес, фото блюд, цены и стоп-лист</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <input id="admin-pass" type="password" value="admin123" placeholder="Пароль"
+                    class="border border-stone-300 rounded-xl px-3 py-2 text-sm w-36">
+                <a href="/" class="text-xs bg-stone-200 hover:bg-stone-300 px-3 py-2.5 rounded-xl font-medium">Меню</a>
+                <a href="/qr" class="text-xs bg-stone-200 hover:bg-stone-300 px-3 py-2.5 rounded-xl font-medium">QR-коды</a>
+            </div>
+        </div>
+
+        <!-- Информация о кафе: название, телефон, адрес на 3 языках -->
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-stone-200 space-y-4">
+            <h2 class="font-semibold text-base">Данные кафе (название, телефон и адрес)</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <input id="cafe-name-input" placeholder="Название кафе" class="border border-stone-300 rounded-xl px-3 py-2 text-sm">
+                <input id="cafe-phone-input" placeholder="Телефон (например, +996 555 123 456)" class="border border-stone-300 rounded-xl px-3 py-2 text-sm">
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <input id="addr-ru-input" placeholder="Адрес (RU)" class="border border-stone-300 rounded-xl px-3 py-2 text-sm">
+                <input id="addr-ky-input" placeholder="Дареги (KY)" class="border border-stone-300 rounded-xl px-3 py-2 text-sm">
+                <input id="addr-en-input" placeholder="Address (EN)" class="border border-stone-300 rounded-xl px-3 py-2 text-sm">
+            </div>
+            <button onclick="saveCafeInfo()" class="bg-stone-900 hover:bg-stone-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition">
+                Сохранить данные кафе
+            </button>
+        </div>
+
+        <!-- Форма добавления блюда -->
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-stone-200 space-y-4">
+            <h2 class="font-semibold text-base">Добавить новое блюдо</h2>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                <select id="new-cat" class="border border-stone-300 rounded-xl px-3 py-2 text-sm">
+                    <option value="food">Горячее</option>
+                    <option value="drinks">Напитки</option>
+                    <option value="desserts">Десерты</option>
+                </select>
+                <input id="name-ru" placeholder="Название (RU)" class="border border-stone-300 rounded-xl px-3 py-2 text-sm">
+                <input id="name-ky" placeholder="Аталышы (KY)" class="border border-stone-300 rounded-xl px-3 py-2 text-sm">
+                <input id="name-en" placeholder="Name (EN)" class="border border-stone-300 rounded-xl px-3 py-2 text-sm">
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <input id="desc-ru" placeholder="Описание (RU)" class="border border-stone-300 rounded-xl px-3 py-2 text-sm">
+                <input id="desc-ky" placeholder="Сүрөттөмө (KY)" class="border border-stone-300 rounded-xl px-3 py-2 text-sm">
+                <input id="desc-en" placeholder="Description (EN)" class="border border-stone-300 rounded-xl px-3 py-2 text-sm">
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+                <input id="new-price" type="number" placeholder="Цена (сом)" class="border border-stone-300 rounded-xl px-3 py-2 text-sm w-36">
+                <input id="new-image-url" placeholder="Ссылка на фото или загрузи файл" class="border border-stone-300 rounded-xl px-3 py-2 text-sm flex-1 min-w-[200px]">
+                <input id="new-image-file" type="file" accept="image/jpeg,image/png,image/webp" onchange="uploadNewImage(this)" class="text-xs text-stone-600">
+            </div>
+            <button onclick="addItem()" class="bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition">
+                + Добавить в меню
+            </button>
+        </div>
+
+        <!-- Список существующих блюд -->
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-stone-200 space-y-3">
+            <h2 class="font-semibold text-base">Блюда, фото и цены</h2>
+            <div id="items-list" class="space-y-3"></div>
+        </div>
+
+    </div>
+
+    <script>
+        function getAuthHeaders() {
+            return {
+                'X-Admin-Password': document.getElementById('admin-pass').value
+            };
+        }
+
+        function getJsonHeaders() {
+            return {
+                'Content-Type': 'application/json',
+                ...getAuthHeaders()
+            };
+        }
+
+        async function loadCafeInfo() {
+            const res = await fetch('/api/info');
+            if (!res.ok) return;
+            const info = await res.json();
+            document.getElementById('cafe-name-input').value = info.name || '';
+            document.getElementById('cafe-phone-input').value = info.phone || '';
+            document.getElementById('addr-ru-input').value = info.address_ru || '';
+            document.getElementById('addr-ky-input').value = info.address_ky || '';
+            document.getElementById('addr-en-input').value = info.address_en || '';
+        }
+
+        async function saveCafeInfo() {
+            const payload = {
+                name: document.getElementById('cafe-name-input').value.trim(),
+                phone: document.getElementById('cafe-phone-input').value.trim(),
+                address_ru: document.getElementById('addr-ru-input').value.trim(),
+                address_ky: document.getElementById('addr-ky-input').value.trim(),
+                address_en: document.getElementById('addr-en-input').value.trim()
+            };
+            const res = await fetch('/api/info', {
+                method: 'PUT',
+                headers: getJsonHeaders(),
+                body: JSON.stringify(payload)
+            });
+            if (res.ok) alert('Данные кафе сохранены!');
+            else alert('Ошибка! Проверь пароль.');
+        }
+
+        async function uploadFile(fileInput) {
+            const file = fileInput.files[0];
+            if (!file) return null;
+            const formData = new FormData();
+            formData.append('file', file);
+            const res = await fetch('/api/upload', {
+                method: 'POST',
+                headers: getAuthHeaders(),
+                body: formData
+            });
+            if (!res.ok) {
+                alert('Ошибка загрузки фото (нужен JPG, PNG или WEBP и верный пароль).');
+                return null;
+            }
+            const data = await res.json();
+            return data.url;
+        }
+
+        async function uploadNewImage(input) {
+            const url = await uploadFile(input);
+            if (url) {
+                document.getElementById('new-image-url').value = url;
+            }
+        }
+
+        async function uploadItemImage(itemId, input) {
+            const url = await uploadFile(input);
+            if (!url) return;
+            const res = await fetch('/api/menu/' + itemId, {
+                method: 'PUT',
+                headers: getJsonHeaders(),
+                body: JSON.stringify({ image_url: url })
+            });
+            if (res.ok) {
+                loadItems();
+            }
+        }
+
+        async function loadItems() {
+            const res = await fetch('/api/menu');
+            const items = await res.json();
+            document.getElementById('items-list').innerHTML = items.map(item => `
+                <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-stone-50 border border-stone-200">
+                    <div class="flex items-center gap-3">
+                        ${item.image_url
+                            ? `<img src="${item.image_url}" class="w-14 h-14 rounded-lg object-cover border border-stone-200">`
+                            : `<div class="w-14 h-14 rounded-lg bg-stone-200 flex items-center justify-center text-xs text-stone-500">Фото</div>`
+                        }
+                        <div>
+                            <div class="font-semibold text-sm">${item.name_ru} <span class="text-stone-400 font-normal">/ ${item.name_ky}</span></div>
+                            <div class="text-xs text-stone-500">${item.category} • ${item.is_available ? 'В наличии' : 'Стоп-лист'}</div>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <label class="text-xs bg-white border border-stone-300 hover:bg-stone-100 px-2.5 py-1.5 rounded-lg cursor-pointer">
+                            Фото
+                            <input type="file" accept="image/jpeg,image/png,image/webp" class="hidden" onchange="uploadItemImage(${item.id}, this)">
+                        </label>
+                        <input id="price-${item.id}" type="number" value="${item.price}" class="border border-stone-300 rounded-lg px-2.5 py-1.5 text-sm w-24">
+                        <span class="text-xs text-stone-500">сом</span>
+                        <button onclick="savePrice(${item.id})" class="bg-stone-900 hover:bg-stone-700 text-white text-xs px-3 py-2 rounded-lg">Сохранить</button>
+                        <button onclick="toggleAvail(${item.id}, ${!item.is_available})" class="text-xs px-3 py-2 rounded-lg border border-stone-300 hover:bg-stone-200">
+                            ${item.is_available ? 'Скрыть' : 'Вернуть'}
+                        </button>
+                        <button onclick="deleteItem(${item.id})" class="text-xs px-2.5 py-2 rounded-lg border border-red-200 text-red-600 hover:bg-red-50">
+                            Удалить
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function savePrice(id) {
+            const price = parseInt(document.getElementById('price-' + id).value);
+            const res = await fetch('/api/menu/' + id, {
+                method: 'PUT',
+                headers: getJsonHeaders(),
+                body: JSON.stringify({ price })
+            });
+            if (res.ok) {
+                alert('Цена обновлена!');
+                loadItems();
+            } else {
+                alert('Ошибка! Проверь пароль.');
+            }
+        }
+
+        async function toggleAvail(id, is_available) {
+            const res = await fetch('/api/menu/' + id, {
+                method: 'PUT',
+                headers: getJsonHeaders(),
+                body: JSON.stringify({ is_available })
+            });
+            if (res.ok) loadItems();
+            else alert('Ошибка! Проверь пароль.');
+        }
+
+        async function deleteItem(id) {
+            if (!confirm('Удалить это блюдо из меню?')) return;
+            const res = await fetch('/api/menu/' + id, {
+                method: 'DELETE',
+                headers: getAuthHeaders()
+            });
+            if (res.ok) loadItems();
+            else alert('Ошибка удаления!');
+        }
+
+        async function addItem() {
+            const payload = {
+                category: document.getElementById('new-cat').value,
+                name_ru: document.getElementById('name-ru').value,
+                name_ky: document.getElementById('name-ky').value,
+                name_en: document.getElementById('name-en').value,
+                desc_ru: document.getElementById('desc-ru').value,
+                desc_ky: document.getElementById('desc-ky').value,
+                desc_en: document.getElementById('desc-en').value,
+                price: parseInt(document.getElementById('new-price').value),
+                image_url: document.getElementById('new-image-url').value.trim()
+            };
+            const res = await fetch('/api/menu', {
+                method: 'POST',
+                headers: getJsonHeaders(),
+                body: JSON.stringify(payload)
+            });
+            if (res.ok) {
+                alert('Блюдо добавлено!');
+                document.getElementById('new-image-url').value = '';
+                document.getElementById('new-image-file').value = '';
+                loadItems();
+            } else {
+                alert('Ошибка! Проверь пароль и заполнение полей.');
+            }
+        }
+
+        loadCafeInfo();
+        loadItems();
+    </script>
+</body>
+</html>

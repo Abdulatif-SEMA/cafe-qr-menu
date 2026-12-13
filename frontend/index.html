@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cafe Menu</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #f8f3eb;
+            background-image: radial-gradient(circle at top center, rgba(217, 119, 6, 0.08), transparent 55%);
+            color: #241812;
+        }
+        .font-cafe {
+            font-family: 'Cormorant Garamond', serif;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Декоративная шапка в стиле кафе -->
+    <header class="sticky top-0 z-20 bg-[#f8f3eb]/95 backdrop-blur-md border-b border-[#e6dac8]">
+        <div class="max-w-2xl mx-auto px-4 pt-4 pb-3">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="inline-block w-2 h-2 rounded-full bg-amber-600"></span>
+                        <span id="table-badge" class="text-[11px] uppercase tracking-[0.18em] text-amber-800 font-semibold"></span>
+                    </div>
+                    <h1 id="cafe-name" class="font-cafe text-3xl sm:text-[34px] font-bold tracking-wide text-[#241812] leading-none mt-1">ALAI KITCHEN</h1>
+                    <p id="cafe-subtitle" class="font-cafe italic text-sm text-[#7a6457] mt-1"></p>
+                </div>
+
+                <!-- Переключатель языков -->
+                <div class="flex bg-[#ede3d3] p-1 rounded-xl text-xs font-semibold border border-[#dfd1bc] shrink-0">
+                    <button onclick="setLang('ky')" id="btn-ky" class="px-2.5 py-1 rounded-lg transition">KY</button>
+                    <button onclick="setLang('ru')" id="btn-ru" class="px-2.5 py-1 rounded-lg transition">RU</button>
+                    <button onclick="setLang('en')" id="btn-en" class="px-2.5 py-1 rounded-lg transition">EN</button>
+                </div>
+            </div>
+
+            <!-- Декоративный разделитель -->
+            <div class="flex items-center gap-3 mt-3">
+                <span class="h-px flex-1 bg-[#e5d8c5]"></span>
+                <span class="text-[10px] uppercase tracking-[0.25em] text-[#9a8270]">✦</span>
+                <span class="h-px flex-1 bg-[#e5d8c5]"></span>
+            </div>
+
+            <!-- Категории -->
+            <div class="flex gap-2 overflow-x-auto pt-2.5 pb-1 no-scrollbar" id="categories"></div>
+        </div>
+    </header>
+
+    <!-- Список блюд -->
+    <main class="max-w-2xl w-full mx-auto px-4 pt-5 pb-10 space-y-3.5 flex-1" id="menu-list"></main>
+
+    <!-- Подвал с адресом и телефоном кафе -->
+    <footer class="bg-[#211611] text-[#f6efe5] mt-auto border-t border-[#3b281f]">
+        <div class="max-w-2xl mx-auto px-5 py-6 space-y-3 text-sm">
+            <div class="flex items-center justify-between border-b border-[#36241c] pb-3">
+                <span id="footer-cafe-name" class="font-cafe text-2xl font-bold text-amber-400">ALAI KITCHEN</span>
+                <span id="footer-tag" class="text-xs italic font-cafe text-base text-[#d2c1ab]"></span>
+            </div>
+            <div class="space-y-1.5 text-xs text-[#e8dfd2]">
+                <p id="cafe-address" class="leading-relaxed"></p>
+                <p>
+                    <span id="phone-label" class="text-[#b6a28a]"></span>
+                    <a id="cafe-phone" href="#" class="text-amber-300 font-semibold hover:underline ml-1"></a>
+                </p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        let menuItems = [];
+        let cafeInfo = {
+            name: 'ALAI KITCHEN',
+            phone: '+996 555 000 000',
+            address_ru: 'г. Ош, ул. Ленина, 100',
+            address_ky: 'Ош ш., Ленин көч., 100',
+            address_en: '100 Lenin St, Osh'
+        };
+        let currentLang = 'ru';
+        let currentCat = 'all';
+
+        const dict = {
+            ru: {
+                table: 'Столик №',
+                menuLabel: 'Меню заведения',
+                subtitle: 'Уютная атмосфера, авторская подача и актуальные цены',
+                all: 'Всё меню',
+                food: 'Горячее',
+                drinks: 'Напитки',
+                desserts: 'Десерты',
+                currency: 'сом',
+                addressPrefix: 'Адрес:',
+                phoneLabel: 'Телефон:',
+                footerTag: 'Ждём вас в гости',
+                empty: 'В этой категории пока нет доступных позиций.'
+            },
+            ky: {
+                table: 'Үстөл №',
+                menuLabel: 'Меню',
+                subtitle: 'Жылуу маанай, даамдуу тамактар жана учурдагы баалар',
+                all: 'Баары',
+                food: 'Ысык тамактар',
+                drinks: 'Суусундуктар',
+                desserts: 'Десерттер',
+                currency: 'сом',
+                addressPrefix: 'Дареги:',
+                phoneLabel: 'Телефон:',
+                footerTag: 'Сиздерди күтөбүз',
+                empty: 'Бул бөлүмдө азырынча жеткиликтүү тамактар жок.'
+            },
+            en: {
+                table: 'Table #',
+                menuLabel: 'House Menu',
+                subtitle: 'Warm atmosphere, crafted dishes and live menu prices',
+                all: 'All Menu',
+                food: 'Main Dishes',
+                drinks: 'Drinks',
+                desserts: 'Desserts',
+                currency: 'KGS',
+                addressPrefix: 'Address:',
+                phoneLabel: 'Phone:',
+                footerTag: 'Welcome to our table',
+                empty: 'No available items in this category right now.'
+            }
+        };
+
+        const categoryIcons = {
+            food: '🍽️',
+            drinks: '☕',
+            desserts: '🍰'
+        };
+
+        const params = new URLSearchParams(window.location.search);
+        const tableNum = params.get('table');
+
+        async function loadData() {
+            const [menuRes, infoRes] = await Promise.all([
+                fetch('/api/menu'),
+                fetch('/api/info')
+            ]);
+            menuItems = await menuRes.json();
+            if (infoRes.ok) {
+                cafeInfo = await infoRes.json();
+            }
+            render();
+        }
+
+        function setLang(lang) {
+            currentLang = lang;
+            render();
+        }
+
+        function setCat(cat) {
+            currentCat = cat;
+            render();
+        }
+
+        function render() {
+            const t = dict[currentLang];
+            document.title = `${cafeInfo.name} — ${t.menuLabel}`;
+
+            ['ky', 'ru', 'en'].forEach(l => {
+                const btn = document.getElementById('btn-' + l);
+                btn.className = l === currentLang
+                    ? 'px-2.5 py-1 rounded-lg bg-[#241812] text-[#f8f3eb] shadow-sm'
+                    : 'px-2.5 py-1 rounded-lg text-[#755f52] hover:text-[#241812]';
+            });
+
+            document.getElementById('cafe-name').textContent = cafeInfo.name;
+            document.getElementById('cafe-subtitle').textContent = t.subtitle;
+            document.getElementById('footer-cafe-name').textContent = cafeInfo.name;
+            document.getElementById('footer-tag').textContent = t.footerTag;
+
+            const badge = document.getElementById('table-badge');
+            badge.textContent = tableNum ? `${t.table}${tableNum}` : t.menuLabel;
+
+            const addrText = cafeInfo['address_' + currentLang] || cafeInfo.address_ru;
+            document.getElementById('cafe-address').textContent = `${t.addressPrefix} ${addrText}`;
+            document.getElementById('phone-label').textContent = t.phoneLabel;
+
+            const phoneLink = document.getElementById('cafe-phone');
+            phoneLink.textContent = cafeInfo.phone;
+            phoneLink.href = `tel:${cafeInfo.phone.replace(/\s+/g, '')}`;
+
+            const cats = ['all', 'food', 'drinks', 'desserts'];
+            document.getElementById('categories').innerHTML = cats.map(c => `
+                <button onclick="setCat('${c}')" class="px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
+                    currentCat === c
+                        ? 'bg-[#241812] text-[#f8f3eb] shadow-sm'
+                        : 'bg-[#ede3d3] text-[#5e4a3f] hover:bg-[#e3d5c0]'
+                }">${t[c]}</button>
+            `).join('');
+
+            renderMenu();
+        }
+
+        function renderMenu() {
+            const t = dict[currentLang];
+            const filtered = menuItems.filter(item =>
+                item.is_available && (currentCat === 'all' || item.category === currentCat)
+            );
+
+            if (filtered.length === 0) {
+                document.getElementById('menu-list').innerHTML = `
+                    <div class="bg-white/80 border border-[#eadfce] rounded-2xl p-8 text-center text-sm text-[#7a6457]">
+                        ${t.empty}
+                    </div>
+                `;
+                return;
+            }
+
+            document.getElementById('menu-list').innerHTML = filtered.map(item => {
+                const icon = categoryIcons[item.category] || '✦';
+                const photoHtml = item.image_url
+                    ? `<img src="${item.image_url}" alt="${item['name_' + currentLang]}" class="w-24 h-24 sm:w-28 sm:h-28 object-cover rounded-xl shrink-0 border border-[#e9dccb]">`
+                    : `<div class="w-24 h-24 sm:w-28 sm:h-28 rounded-xl shrink-0 bg-gradient-to-br from-[#f6efe4] to-[#ece0ce] border border-[#e5d7c3] flex flex-col items-center justify-center text-[#8c725b] gap-1">
+                        <span class="text-2xl">${icon}</span>
+                       </div>`;
+
+                return `
+                <article class="bg-white p-3.5 sm:p-4 rounded-2xl border border-[#ece2d4] shadow-[0_2px_12px_rgba(36,24,18,0.04)] flex items-center gap-4">
+                    ${photoHtml}
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-start justify-between gap-2.5">
+                            <h3 class="font-cafe text-xl sm:text-[22px] font-bold text-[#241812] leading-snug">${item['name_' + currentLang]}</h3>
+                            <span class="font-bold text-xs sm:text-sm text-amber-900 bg-[#fdf4e7] border border-amber-200/80 px-2.5 py-1 rounded-lg whitespace-nowrap shrink-0">
+                                ${item.price} ${t.currency}
+                            </span>
+                        </div>
+                        <p class="text-xs text-[#6c594f] mt-1.5 leading-relaxed">${item['desc_' + currentLang]}</p>
+                    </div>
+                </article>
+                `;
+            }).join('');
+        }
+
+        loadData();
+    </script>
+</body>
+</html>

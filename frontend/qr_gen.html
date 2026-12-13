@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Generator — Cafe Menu</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body class="bg-stone-100 text-stone-900 p-4 md:p-8">
+    <div class="max-w-4xl mx-auto space-y-6">
+
+        <!-- Панель настроек -->
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-stone-200 space-y-4 print:hidden">
+            <div class="flex items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-xl font-bold">Генератор QR-кодов для столиков</h1>
+                    <p class="text-xs text-stone-500">Создает карточки с QR-кодами для каждого стола</p>
+                </div>
+                <div class="flex gap-2">
+                    <a href="/" class="text-xs bg-stone-200 hover:bg-stone-300 px-3 py-2 rounded-xl font-medium">Меню</a>
+                    <a href="/admin" class="text-xs bg-stone-200 hover:bg-stone-300 px-3 py-2 rounded-xl font-medium">Админка</a>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-end gap-3">
+                <div class="flex-1 min-w-[220px]">
+                    <label class="block text-xs text-stone-500 mb-1">Базовый адрес (локальный IP или домен)</label>
+                    <input id="base-url" type="text" value="http://localhost:8000"
+                        class="w-full border border-stone-300 rounded-xl px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs text-stone-500 mb-1">Кол-во столиков</label>
+                    <input id="table-count" type="number" value="6" min="1" max="100"
+                        class="w-28 border border-stone-300 rounded-xl px-3 py-2 text-sm">
+                </div>
+                <button onclick="generateQRs()" class="bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition">
+                    Сгенерировать
+                </button>
+                <button onclick="window.print()" class="bg-stone-900 hover:bg-stone-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition">
+                    Печать
+                </button>
+            </div>
+        </div>
+
+        <!-- Карточки с QR -->
+        <div id="qr-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-4"></div>
+
+    </div>
+
+    <script>
+        function generateQRs() {
+            const baseUrl = document.getElementById('base-url').value.trim().replace(/\/+$/, '');
+            const count = parseInt(document.getElementById('table-count').value) || 1;
+            const grid = document.getElementById('qr-grid');
+            grid.innerHTML = '';
+
+            for (let i = 1; i <= count; i++) {
+                const url = `${baseUrl}/?table=${i}`;
+                const card = document.createElement('div');
+                card.className = 'bg-white p-4 rounded-2xl border border-stone-200 shadow-sm flex flex-col items-center text-center space-y-2 break-inside-avoid';
+
+                const title = document.createElement('div');
+                title.className = 'font-bold text-base';
+                title.textContent = `Стол №${i} / Table #${i}`;
+
+                const qrBox = document.createElement('div');
+                qrBox.className = 'p-2 bg-white rounded-xl';
+
+                const hint = document.createElement('div');
+                hint.className = 'text-xs text-stone-500';
+                hint.textContent = 'Scan Menu • Меню • Мэню';
+
+                const link = document.createElement('a');
+                link.href = url;
+                link.target = '_blank';
+                link.className = 'text-[11px] text-amber-600 break-all print:hidden';
+                link.textContent = url;
+
+                card.appendChild(title);
+                card.appendChild(qrBox);
+                card.appendChild(hint);
+                card.appendChild(link);
+                grid.appendChild(card);
+
+                new QRCode(qrBox, {
+                    text: url,
+                    width: 140,
+                    height: 140
+                });
+            }
+        }
+
+        generateQRs();
+    </script>
+</body>
+</html>
